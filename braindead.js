@@ -21,31 +21,34 @@ function __make_elem(elemname, the_class, text) {
 }
 
 /**
- * @param {string} label
- * @param {string} [message]
+ * @param {string} testname
+ * @param {string} [asserttype]
  * @param {string} [expected]
  * @param {string} [gotten]
  * 
  * @returns {Element}
  * 
  * */
-export function gen_response(label, message, expected, gotten) {
-    let report_elem = document.createElement("ul")
-    report_elem.classList.add("bd_testresult")
+export function gen_response(testname, asserttype, expected, gotten) {
+    let report_elem = document.createElement("li")
+    let report_ul = document.createElement("ul")
+    report_elem.classList.add("bd_assertresult")
 
-    report_elem.insertAdjacentElement("beforeend", __make_elem("li", "bd_testlabel", label))
+    report_elem.insertAdjacentElement("beforeend", report_ul)
 
-    if (message != undefined) {
-        report_elem.insertAdjacentElement("beforeend", __make_elem("li", "bd_testmessage", message))
+    report_ul.insertAdjacentElement("beforeend", __make_elem("li", "bd_testname", testname))
+
+    if (asserttype != undefined) {
+        report_ul.insertAdjacentElement("beforeend", __make_elem("li", "bd_asserttype", asserttype))
 
     }
 
     if (expected != undefined) {
-        report_elem.insertAdjacentElement("beforeend", __make_elem("li", "bd_testexpected", expected))
+        report_ul.insertAdjacentElement("beforeend", __make_elem("li", "bd_resultexpected", expected))
 
     }
     if (gotten != undefined) {
-        report_elem.insertAdjacentElement("beforeend", __make_elem("li", "bd_testgotten", gotten))
+        report_ul.insertAdjacentElement("beforeend", __make_elem("li", "bd_resultgotten", gotten))
     }
 
     return report_elem
@@ -120,6 +123,15 @@ class Asserts {
     constructor(testname, testroot) {
         this.testname = testname
         this.testroot = testroot
+        let li = document.createElement("li")
+        let testnametitle = document.createElement("h3")
+        testnametitle.textContent = testname
+        li.insertAdjacentElement("beforeend", testnametitle)
+        li.classList.add("bd_test")
+        this.testlist = document.createElement("ul")
+        li.insertAdjacentElement("beforeend", this.testlist)
+        this.testroot.insertAdjacentElement("beforeend", li)
+        this.has_asserted = false
     }
 
     /**
@@ -128,10 +140,11 @@ class Asserts {
      * @param {any} b 
      */
     are_equal(a, b) {
+        this.has_asserted = true
         if (a === b) {
-            show_success(this.testroot, this.testname, "Equality", a, b)
+            show_success(this.testlist, this.testname, "Equality", a, b)
         } else {
-            show_failure(this.testroot, this.testname, "Equality", a, b)
+            show_failure(this.testlist, this.testname, "Equality", a, b)
         }
     }
 
@@ -140,10 +153,11 @@ class Asserts {
      * @param {any} a 
      */
     is_truthy(a) {
+        this.has_asserted = true
         if (a) {
-            show_success(this.testroot, this.testname, "Truthiness", undefined, a)
+            show_success(this.testlist, this.testname, "Truthiness", undefined, a)
         } else {
-            show_failure(this.testroot, this.testname, "Truthiness", "Something truthy", a)
+            show_failure(this.testlist, this.testname, "Truthiness", "Something truthy", a)
         }
     }
 
@@ -152,6 +166,7 @@ class Asserts {
      * @param {any} a 
      */
     is_falsy(a) {
+        this.has_asserted = true
         if (!a) {
             show_success(this.testroot, this.testname, "Falsiness", undefined, a)
         } else {
@@ -160,7 +175,7 @@ class Asserts {
     }
 }
 
-class TestGroup {
+export class TestGroup {
     /**
      * 
      * @param {string} groupname 
@@ -168,10 +183,35 @@ class TestGroup {
      */
     constructor(groupname, testroot) {
         this.groupname = groupname
-        this.testroot = testroot
-        let grouproot = document.createElement("ul")
+        this.testroot = testroot || current_test_root
+        let grouproot = document.createElement("div")
+        this.testlist = document.createElement("ul")
         grouproot.classList.add("bd_group")
         this.grouproot = grouproot
+        let title = document.createElement("h2")
+        title.textContent = groupname
+        this.grouproot.insertAdjacentElement("beforeend", title)
+        console.log(grouproot)
+        console.log(this.testroot)
+        this.grouproot.insertAdjacentElement("beforeend", this.testlist)
+        this.testroot?.insertAdjacentElement("beforeend", grouproot)
+    }
+
+    /**
+     * 
+     * @param {string} testname 
+     * @param {(arg0: Asserts) => any} fn 
+     */
+    async test(testname, fn) {
+        let asserts = new Asserts(testname, this.testlist)
+        try {
+            fn(asserts)
+        } catch(e) {
+            if (e instanceof Error) {
+                show_error(asserts.testroot, testname, e)
+            }
+        } 
+
     }
 
 
@@ -181,7 +221,7 @@ class TestGroup {
  * 
  * @param {string} testname 
  * @param {() => any} fn 
- * @param {Asserts | undefined} asserts
+ * @param {Asserts} [asserts]
  */
 export async function test(testname, fn, asserts) {
     asserts = asserts || new Asserts(testname, current_test_root || document.body)

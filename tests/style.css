@@ -1,0 +1,115 @@
+* {
+    padding: 0;
+    margin: 0;
+}
+
+#braindead_testroot {
+    background-color: black;
+}
+
+.bd_group {
+    background-color: black;
+    color: white;
+    font-family: monospace;;
+    /*
+    border: 2px grey solid;
+    */
+    border-radius: 20px;
+    width: calc(100vw - 45px);
+    padding: 10px;
+    margin: 10px;
+    font-size: 12pt;
+    h2 {
+        font-size: 1.5;
+    }
+
+    /*
+    h2::before {
+        content: "group: ";
+        font-size: 8pt;
+    }
+        */
+    h3 {
+        margin-top: 0.25em;
+        font-size: inherit;
+        font-weight: normal;
+        color: green;
+    }
+    h3::before {
+        content: "PASS! ";
+    }
+
+    .bd_test {
+        margin-left: 1em;
+        list-style: none;
+        ul {
+            display: none;
+        }
+    }
+    
+
+    .bd_test:has(.bd_failure) {
+        h3 {
+            color: red;
+        }
+        h3::before {
+            content: "FAILURE! ";
+        }
+        ul {
+            display: flex;
+            flex-direction: column;
+            ul {
+                flex-direction: row;
+                margin-left: 1em;
+            }
+        }
+    }
+
+    .bd_assertresult {
+        list-style-type: none;
+
+        ul {
+            display: flex;
+            gap: 0.5em;
+
+            li {
+                list-style-type: none;
+            }
+
+            .bd_testname {
+                display: none;
+            }
+            .bd_asserttype::before {
+                content: "assert: ";
+                font-size: 8pt;
+            }
+
+            .bd_resultexpected::before {
+                content: "expecting: ";
+                font-size: 8pt;
+            }
+
+            .bd_resultgotten::before {
+                content: "got: ";
+                font-size: 8pt;
+            }
+
+        }
+
+    }
+
+    .bd_success {
+        color: green;
+    }
+    .bd_success ul::before {
+        content: "PASS! "
+    }
+    .bd_failure {
+        color: red;
+    }
+    .bd_failure ul::before {
+        content: "FAILURE! ";
+    }
+
+
+}
