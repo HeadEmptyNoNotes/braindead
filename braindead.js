@@ -96,7 +96,7 @@ function show_failure(root_node, testname, asserttype, expected, gotten) {
  * @param {any} thrown
  * 
  * */
-function show_error(root_node, testname, thrown ) {
+function show_error(root_node, testname, thrown) {
     let elem = null
 
     if (thrown instanceof Error) {
@@ -164,16 +164,17 @@ class Asserts {
     constructor(testname, testroot) {
         this.testname = testname
         this.testroot = testroot
-        let li = document.createElement("li")
+        this.thistestroot = document.createElement("li")
         let testnametitle = document.createElement("h3")
         testnametitle.textContent = testname
-        li.insertAdjacentElement("beforeend", testnametitle)
-        li.classList.add("bd_test")
+        this.thistestroot.insertAdjacentElement("beforeend", testnametitle)
+        this.thistestroot.classList.add("bd_test")
         this.testlist = document.createElement("ul")
-        li.insertAdjacentElement("beforeend", this.testlist)
-        this.testroot.insertAdjacentElement("beforeend", li)
+        this.thistestroot.insertAdjacentElement("beforeend", this.testlist)
+        this.testroot.insertAdjacentElement("beforeend", this.thistestroot)
         this.has_asserted = false
         this.has_failure = false
+        this.has_error = false
     }
 
     /**
@@ -219,6 +220,19 @@ class Asserts {
         }
     }
 
+    __finalize() {
+        if (this.has_error) {
+            this.thistestroot.classList.add("bd_test_errored")
+        } else if (this.has_failure) {
+            this.thistestroot.classList.add("bd_test_failed")
+        } else if (this.has_asserted) {
+            this.thistestroot.classList.add("bd_test_succeeded")
+        } else {
+            this.thistestroot.classList.add("bd_test_empty")
+        }
+
+    }
+
 }
 
 export class TestGroup {
@@ -238,13 +252,15 @@ export class TestGroup {
         this.title_elem.textContent = groupname
         this.grouproot.insertAdjacentElement("beforeend", this.title_elem)
 
-        this.test_counts = {success: 0, fail: 0}
+        this.test_counts = { success: 0, fail: 0, started: 0, empty: 0 }
         this.test_count_elem = document.createElement("span")
         this.test_count_elem.classList.add("bd_test_count")
         this.test_success_count_elem = document.createElement("span")
         this.test_success_count_elem.classList.add("bd_test_success_count")
         this.test_fail_count_elem = document.createElement("span")
         this.test_fail_count_elem.classList.add("bd_test_fail_count")
+        this.test_in_flight_count_elem = document.createElement("span")
+        this.test_in_flight_count_elem.classList.add("bd_test_in_flight_count")
         let testcounts_elem = document.createElement("div")
         testcounts_elem.classList.add("bd_assertcounts")
         testcounts_elem.insertAdjacentElement("beforeend", this.test_count_elem)
@@ -252,6 +268,8 @@ export class TestGroup {
         testcounts_elem.insertAdjacentElement("beforeend", this.test_success_count_elem)
         testcounts_elem.insertAdjacentText("beforeend", " ")
         testcounts_elem.insertAdjacentElement("beforeend", this.test_fail_count_elem)
+        testcounts_elem.insertAdjacentText("beforeend", " ")
+        testcounts_elem.insertAdjacentElement("beforeend", this.test_in_flight_count_elem)
         this.grouproot.insertAdjacentElement("beforeend", testcounts_elem)
         console.log(grouproot)
         console.log(this.testroot)
@@ -272,14 +290,31 @@ export class TestGroup {
         this.__render_test_counts()
     }
 
+    __inc_tests_started() {
+        this.test_counts.started += 1
+        this.__render_test_counts()
+    }
+
+    __inc_tests_empty() {
+        this.test_counts.empty += 1
+        this.__render_test_counts()
+    }
+
+
+
     __render_test_counts() {
         let counters = this.test_counts
         let total_elem = this.test_count_elem
         let success_elem = this.test_success_count_elem
         let fail_elem = this.test_fail_count_elem
+        let inflight_elem = this.test_in_flight_count_elem
+        let actualtotal = counters.success + counters.fail
+        let finishedtests = counters.success + counters.fail
+        let inflight = counters.started - finishedtests - counters.empty
 
-        total_elem.textContent = `Tests: ${counters.success + counters.fail}`
+        total_elem.textContent = `Tests: ${actualtotal}`
         success_elem.textContent = `Passing: ${counters.success}`
+        inflight_elem.textContent = `In Flight: ${inflight}`
         fail_elem.textContent = `Failing: ${counters.fail}`
 
     }
@@ -291,19 +326,27 @@ export class TestGroup {
      */
     async test(testname, fn) {
         let asserts = new Asserts(testname, this.testlist)
+        this.__inc_tests_started()
+
         try {
             await fn(asserts)
             if (asserts.has_asserted) {
                 this.__inc_test_count(!asserts.has_failure)
+            } else {
+                console.log("asserts didn't do any for ", testname)
+                this.__inc_tests_empty()
+
             }
-        } catch(e) {
+        } catch (e) {
             if (e instanceof Error) {
                 show_error(asserts.testlist, testname, e)
             } else {
                 show_error(asserts.testlist, testname, e || "Unknown Thrown")
             }
+            asserts.has_error = true
             this.__inc_test_count(false)
-        } 
+        }
+        asserts.__finalize()
 
     }
 
@@ -316,30 +359,37 @@ export class TestGroup {
      */
     async test_errors_out(testname, errortype, fn) {
         let asserts = new Asserts(testname, this.testlist)
+        this.__inc_tests_started()
         try {
             await fn(asserts)
             show_failure(asserts.testlist, testname, "Throws Error", errortype, "null")
+            asserts.has_failure = true
             this.__inc_test_count(false)
-        } catch(e) {
+        } catch (e) {
             if (e instanceof Error) {
-                if (errortype == e.name || errortype == "any" ) {
+                if (errortype == e.name || errortype == "any") {
                     show_success(asserts.testlist, testname, "Errors Out", errortype, e.name)
                     if (asserts.has_asserted) {
                         this.__inc_test_count(!asserts.has_failure)
                     } else {
+                        asserts.has_asserted = true
                         this.__inc_test_count(true)
                     }
                 } else {
                     show_failure(asserts.testlist, testname, "Error Kind", errortype, e.name)
                     show_error(asserts.testlist, testname, e)
                     this.__inc_test_count(false)
+                    asserts.thistestroot.classList.add("bd_test_errored")
+                    asserts.has_error = true
                 }
             } else {
                 show_error(asserts.testlist, testname, e?.toString() || "Unknown Thrown")
                 this.__inc_test_count(false)
+                asserts.has_error = true
             }
 
-        } 
+        }
+        asserts.__finalize()
 
     }
 

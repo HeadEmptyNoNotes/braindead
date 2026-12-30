@@ -14,6 +14,17 @@ g.test("Multiple Failures", (asserts) => {
     asserts.are_equal({foo:"bar"},1)
 })
 
+/**
+ * 
+ * @param {number} ms 
+ * @returns 
+ */
+const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+g.test("In flight shows", async (asserts) => {
+    await sleep(10000)
+    asserts.are_equal(0,0)
+})
+
 g.test("Nothing", (asserts) => {
 
 })

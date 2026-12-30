@@ -6,6 +6,7 @@
     --error-color: yellow;
     --failure-color: red;
     --empty-color: grey;
+    --inflight-color: purple;
 }
 
 #braindead_testroot {
@@ -38,11 +39,11 @@
         margin-top: 0.25em;
         font-size: inherit;
         font-weight: normal;
-        color: var(--success-color);
+        color: var(--inflight-color);
     }
 
     h3::before {
-        content: "PASS! ";
+        content: "in flight: ";
     }
 
     .bd_test {
@@ -54,7 +55,18 @@
         }
     }
 
-    .bd_test:has(.bd_failure):not(:has(.bd_error)) {
+    .bd_test.bd_test_succeeded
+    {
+        h3 {
+            color: var(--success-color);
+        }
+        h3::before {
+            content: "PASS! ";
+        }
+    }
+
+    .bd_test.bd_test_failed
+    {
         h3 {
             color: var(--failure-color);
         }
@@ -63,13 +75,23 @@
         }
     }
 
-    .bd_test:has(> ul:empty) {
+    .bd_test.bd_test_empty {
         h3 {
             color: var(--empty-color);
         }
         h3::before {
             content: "EMPTY! ";
         }
+    }
+
+    .bd_test.bd_test_errored {
+        h3 {
+            color: var(--error-color);
+        }
+        h3::before {
+            content: "ERROR! ";
+        }
+
     }
     .bd_test:has(.bd_failure):has(.bd_error) {
         h3 {
