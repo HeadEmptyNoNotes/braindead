@@ -141,6 +141,11 @@
                     font-size: 8pt;
                 }
 
+                .bd_assertcomment::before {
+                    content: "comment: ";
+                    font-size: 8pt;
+                }
+
             }
 
         }

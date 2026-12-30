@@ -64,11 +64,12 @@ function __make_elem(elemname, the_class, text) {
  * @param {string} asserttype
  * @param {string | undefined} expected
  * @param {string | undefined} gotten
+ * @param {string | undefined} comment
  * 
  * @returns {Element}
  * 
  * */
-function gen_response(passfail, testname, asserttype, expected, gotten) {
+function gen_response(passfail, testname, asserttype, expected, gotten, comment) {
     let report_elem = document.createElement("li")
     let report_ul = document.createElement("ul")
     report_elem.classList.add("bd_assertresult")
@@ -91,6 +92,9 @@ function gen_response(passfail, testname, asserttype, expected, gotten) {
     if (gotten != "bd_no_show") {
         report_ul.insertAdjacentElement("beforeend", __make_elem("li", "bd_resultgotten", inspect(gotten)))
     }
+    if (comment && gotten != "bd_no_show") {
+        report_ul.insertAdjacentElement("beforeend", __make_elem("li", "bd_assertcomment", comment))
+    }
 
     return report_elem
 }
@@ -101,10 +105,11 @@ function gen_response(passfail, testname, asserttype, expected, gotten) {
  * @param {string} asserttype
  * @param {any} expected
  * @param {any} gotten
+ * @param {string | undefined} comment
  * 
  * */
-function show_success(root_node, testname, asserttype, expected, gotten) {
-    let elem = gen_response("PASS!", testname, asserttype, expected, gotten)
+function show_success(root_node, testname, asserttype, expected, gotten, comment) {
+    let elem = gen_response("PASS!", testname, asserttype, expected, gotten, comment)
     elem.classList.add("bd_success")
     root_node?.insertAdjacentElement("beforeend", elem)
 }
@@ -115,10 +120,11 @@ function show_success(root_node, testname, asserttype, expected, gotten) {
  * @param {string} asserttype
  * @param {string} expected
  * @param {string} gotten
+ * @param {string | undefined} comment
  * 
  * */
-function show_failure(root_node, testname, asserttype, expected, gotten) {
-    let elem = gen_response("FAILURE!", testname, asserttype, expected, gotten)
+function show_failure(root_node, testname, asserttype, expected, gotten, comment) {
+    let elem = gen_response("FAILURE!", testname, asserttype, expected, gotten, comment)
     elem.classList.add("bd_failure")
     root_node?.insertAdjacentElement("beforeend", elem)
 }
@@ -133,7 +139,7 @@ function show_error(root_node, testname, thrown) {
     let elem = null
 
     if (thrown instanceof Error) {
-        elem = gen_response("ERROR!", testname, NO_SHOW, NO_SHOW, NO_SHOW)
+        elem = gen_response("ERROR!", testname, NO_SHOW, NO_SHOW, NO_SHOW, NO_SHOW)
         elem.classList.add("bd_failure")
         elem.classList.add("bd_error")
         let assertlist = /** @type {Element} */ (elem.firstChild)
@@ -169,7 +175,7 @@ function show_error(root_node, testname, thrown) {
         stacktrace_elem.insertAdjacentElement("beforeend", stacktrace_details)
 
     } else {
-        elem = gen_response("ERROR!", testname, NO_SHOW, NO_SHOW, thrown)
+        elem = gen_response("ERROR!", testname, NO_SHOW, NO_SHOW, thrown, NO_SHOW)
         elem.classList.add("bd_failure")
         elem.classList.add("bd_error")
     }
@@ -305,16 +311,17 @@ class Asserts {
      * 
      * @param {any} a 
      * @param {any} b 
+     * @param {string} [comment]
      * @returns {boolean}
      */
-    are_js_equal(a, b) {
+    are_js_equal(a, b, comment) {
         this.has_asserted = true
         if (a === b) {
-            show_success(this.testlist, this.testname, "JS Equality", a, b)
+            show_success(this.testlist, this.testname, "JS Equality", a, b, comment)
             return true
         } else {
             this.has_failure = true
-            show_failure(this.testlist, this.testname, "JS Equality", a, b)
+            show_failure(this.testlist, this.testname, "JS Equality", a, b, comment)
             return false
         }
     }
@@ -324,16 +331,17 @@ class Asserts {
      * 
      * @param {any} a 
      * @param {any} b 
+     * @param {string} [comment]
      * @returns {boolean}
      */
-    are_equal(a, b) {
+    are_equal(a, b, comment) {
         this.has_asserted = true
         if (fast_deep_equal(a, b)) {
-            show_success(this.testlist, this.testname, "Equality", a, b)
+            show_success(this.testlist, this.testname, "Equality", a, b, comment)
             return true
         } else {
             this.has_failure = true
-            show_failure(this.testlist, this.testname, "Equality", a, b)
+            show_failure(this.testlist, this.testname, "Equality", a, b, comment)
             return false
         }
 
@@ -343,16 +351,17 @@ class Asserts {
      * Checks if a is considered truthy by an if statement
      * 
      * @param {any} a 
+     * @param {string} [comment]
      * @returns {boolean}
      */
-    is_truthy(a) {
+    is_truthy(a, comment) {
         this.has_asserted = true
         if (a) {
-            show_success(this.testlist, this.testname, "Truthiness", NO_SHOW, a)
+            show_success(this.testlist, this.testname, "Truthiness", NO_SHOW, a, comment)
             return true
         } else {
             this.has_failure = true
-            show_failure(this.testlist, this.testname, "Truthiness", "Something truthy", a)
+            show_failure(this.testlist, this.testname, "Truthiness", "Something truthy", a, comment)
             return false
         }
     }
@@ -361,16 +370,17 @@ class Asserts {
      * Checks if a is considered falsy by an if statement
      * 
      * @param {any} a 
+     * @param {string} [comment]
      * @returns {boolean}
      */
-    is_falsy(a) {
+    is_falsy(a, comment) {
         this.has_asserted = true
         if (!a) {
-            show_success(this.testlist, this.testname, "Falsiness", NO_SHOW, a)
+            show_success(this.testlist, this.testname, "Falsiness", NO_SHOW, a, comment)
             return true
         } else {
             this.has_failure = true
-            show_failure(this.testlist, this.testname, "Falsiness", NO_SHOW, a)
+            show_failure(this.testlist, this.testname, "Falsiness", NO_SHOW, a, comment)
             return false
         }
     }
@@ -380,21 +390,22 @@ class Asserts {
      * 
      * @param {any} a_class 
      * @param {any} a 
+     * @param {string} [comment]
      * @returns {boolean}
      */
-    is_instanceof(a_class, a) {
+    is_instanceof(a_class, a, comment) {
         this.has_asserted = true
         let classname = a_class?.name
         if (!classname) {
-            show_failure(this.testlist, this.testname, "Typing", "A class constructor", a_class)
+            show_failure(this.testlist, this.testname, "Typing", "A class constructor", a_class, comment)
             return false
         }
         if (a instanceof a_class) {
-            show_success(this.testlist, this.testname, "Instance Of", classname, a?.constructor?.name ?? String(a))
+            show_success(this.testlist, this.testname, "Instance Of", classname, a?.constructor?.name ?? String(a), comment)
             return true
         } else {
             this.has_failure = true;
-            show_failure(this.testlist, this.testname, "Instance Of", classname, a?.constructor?.name ?? String(a))
+            show_failure(this.testlist, this.testname, "Instance Of", classname, a?.constructor?.name ?? String(a), comment)
             return false
 
         }
@@ -406,16 +417,17 @@ class Asserts {
      * 
      * @param {string} typestring 
      * @param {any} a 
+     * @param {string} [comment]
      * @returns {boolean}
      */
-    is_typeof(typestring, a) {
+    is_typeof(typestring, a, comment) {
         this.has_asserted = true
         if (typeof a === typestring) {
-            show_success(this.testlist, this.testname, "Type Of", typestring, typeof a)
+            show_success(this.testlist, this.testname, "Type Of", typestring, typeof a, comment)
             return true
         } else {
             this.has_failure = true;
-            show_failure(this.testlist, this.testname, "Type Of", typestring, typeof a)
+            show_failure(this.testlist, this.testname, "Type Of", typestring, typeof a, comment)
             return false
 
         }
@@ -523,13 +535,13 @@ export default class TestGroup {
         this.testcounts.inc_tests_started()
         try {
             await fn(asserts)
-            show_failure(asserts.testlist, testname, "Throws Error", errortype, "null")
+            show_failure(asserts.testlist, testname, "Throws Error", errortype, "null", NO_SHOW)
             asserts.has_failure = true
             this.testcounts.inc_test_count(false)
         } catch (e) {
             if (e instanceof Error) {
                 if (errortype == e.name || errortype == "any") {
-                    show_success(asserts.testlist, testname, "Errors Out", errortype, e.name)
+                    show_success(asserts.testlist, testname, "Errors Out", errortype, e.name, NO_SHOW)
                     if (asserts.has_asserted) {
                         this.testcounts.inc_test_count(!asserts.has_failure)
                     } else {
@@ -537,7 +549,7 @@ export default class TestGroup {
                         this.testcounts.inc_test_count(true)
                     }
                 } else {
-                    show_failure(asserts.testlist, testname, "Error Kind", errortype, e.name)
+                    show_failure(asserts.testlist, testname, "Error Kind", errortype, e.name, NO_SHOW)
                     show_error(asserts.testlist, testname, e)
                     this.testcounts.inc_test_count(false)
                     asserts.thistestroot.classList.add("bd_test_errored")

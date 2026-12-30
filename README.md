@@ -70,6 +70,9 @@ BrainDead currently has six asserts.
 Assertions are *not* fatal, allowing every assertion in a test
 to be triggered even when some are failing.
 
+Asserts accept a string as an optional last parameter, which is added
+to the assert display as a comment.
+
 Assertions return a boolean noting if the assertion passed or failed.
 
 More may be added at a later time. Please feel free to request more/
