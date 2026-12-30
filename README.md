@@ -1,7 +1,7 @@
 
 # BrainDead
 
-A stupid little test framework for JS that reports results as DOM
+A stupid little single-file test framework for JS that reports results as DOM.
 
 ## How To Use
 
