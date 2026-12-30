@@ -56,7 +56,7 @@ The DOM node used to render tests may be set by calling
 change_current_test_root(). The title at the top of the 
 test results can be changed by calling change_main_title_text()
 
-## Assertions
+### Assertions
 
 BrainDead currently has six asserts.
 
@@ -87,3 +87,13 @@ As this library is intended to be used to prove correctness in other projects,
 it is very important that every line be written with intention and reviewed
 carefully, and the only way that this is possible is if every line is written
 by hand. 
+
+## Tests
+
+The tests/ dir is an example of the library in use, and 
+demonstrates how the testing framework performs in
+many (hopefully most) situations. 
+
+The rendered view is below.
+
+![A screenshot of the project's tests](docs/test-page.png)

@@ -102,17 +102,21 @@
             display: flex;
             flex-direction: column;
 
+
             ul {
                 flex-direction: row;
-                margin-left: 4ch;
+                flex-wrap: wrap;
             }
         }
 
         .bd_assertresult.bd_success {
             display: none;
         }
+        .bd_assertresult::marker {
+        }
         .bd_assertresult {
-            list-style-type: none;
+            list-style-type: "| ";
+            margin-left: 6ch;
 
             ul {
                 display: flex;

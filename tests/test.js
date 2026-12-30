@@ -16,7 +16,7 @@ g.test("All Failures", (asserts) => {
     asserts.are_js_equal(NaN, NaN, "absurd that two NaNs aren't equal")
     asserts.are_equal(0, 1)
     asserts.is_typeof("string", 42)
-    asserts.is_instanceof(String, "thing")
+    asserts.is_instanceof(String, "thing", "primitive 'thing' would need to be boxed to be an instanceof String, even though it reports its type as 'String'")
 })
 
 g.test("All Success", (asserts) => {
