@@ -1,11 +1,12 @@
 // @ts-check
 
 let current_test_root = document.querySelector("#braindead_testroot")
+const NO_SHOW = "bd_no_show"
 
 /**
  * @param {string} elemname
  * @param {string} the_class
- * @param {string} text
+ * @param {string | undefined} text
  * 
  * @returns {HTMLElement}
  * 
@@ -14,41 +15,48 @@ function __make_elem(elemname, the_class, text) {
 
     let elem = document.createElement(elemname)
     elem.classList.add(the_class)
-    elem.textContent = text
+    if (text === undefined) {
+        elem.textContent = "undefined"
+    } else {
+        elem.textContent = text
+    }
     console.log(elem)
     return elem
 
 }
 
 /**
+ * @param {string} passfail
  * @param {string} testname
- * @param {string} [asserttype]
- * @param {string} [expected]
- * @param {string} [gotten]
+ * @param {string} asserttype
+ * @param {string | undefined} expected
+ * @param {string | undefined} gotten
  * 
  * @returns {Element}
  * 
  * */
-export function gen_response(testname, asserttype, expected, gotten) {
+function gen_response(passfail, testname, asserttype, expected, gotten) {
     let report_elem = document.createElement("li")
     let report_ul = document.createElement("ul")
     report_elem.classList.add("bd_assertresult")
 
     report_elem.insertAdjacentElement("beforeend", report_ul)
 
+    report_ul.insertAdjacentElement("beforeend", __make_elem("li", "bd_passfail", passfail))
+
     report_ul.insertAdjacentElement("beforeend", __make_elem("li", "bd_testname", testname))
 
-    if (asserttype != undefined) {
+    if (asserttype != "bd_no_show") {
         report_ul.insertAdjacentElement("beforeend", __make_elem("li", "bd_asserttype", asserttype))
 
     }
 
-    if (expected != undefined) {
-        report_ul.insertAdjacentElement("beforeend", __make_elem("li", "bd_resultexpected", expected))
+    if (expected != "bd_no_show") {
+        report_ul.insertAdjacentElement("beforeend", __make_elem("li", "bd_resultexpected", JSON.stringify(expected)))
 
     }
-    if (gotten != undefined) {
-        report_ul.insertAdjacentElement("beforeend", __make_elem("li", "bd_resultgotten", gotten))
+    if (gotten != "bd_no_show") {
+        report_ul.insertAdjacentElement("beforeend", __make_elem("li", "bd_resultgotten", JSON.stringify(gotten)))
     }
 
     return report_elem
@@ -56,61 +64,94 @@ export function gen_response(testname, asserttype, expected, gotten) {
 
 /**
  * @param {Element | null} root_node
- * @param {string} label
- * @param {string} [message]
- * @param {string} [expected]
- * @param {string} [gotten]
+ * @param {string} testname
+ * @param {string} asserttype
+ * @param {any} expected
+ * @param {any} gotten
  * 
  * */
-export function show_success(root_node, label, message, expected, gotten) {
-    let elem = gen_response(label, message, expected, gotten)
+function show_success(root_node, testname, asserttype, expected, gotten) {
+    let elem = gen_response("PASS!", testname, asserttype, expected, gotten)
     elem.classList.add("bd_success")
     root_node?.insertAdjacentElement("beforeend", elem)
 }
 
 /**
  * @param {Element | null} root_node
- * @param {string} label
- * @param {string} [message]
- * @param {string} [expected]
- * @param {string} [gotten]
+ * @param {string} testname
+ * @param {string} asserttype
+ * @param {string} expected
+ * @param {string} gotten
  * 
  * */
-export function show_failure(root_node, label, message, expected, gotten) {
-    let elem = gen_response(label, message, expected, gotten)
+function show_failure(root_node, testname, asserttype, expected, gotten) {
+    let elem = gen_response("FAILURE!", testname, asserttype, expected, gotten)
     elem.classList.add("bd_failure")
     root_node?.insertAdjacentElement("beforeend", elem)
 }
 
 /**
  * @param {Element | null} root_node
- * @param {string} label
- * @param {Error} error
- * @param {string} [message]
+ * @param {string} testname
+ * @param {any} thrown
  * 
  * */
-export function show_error(root_node, label, error, message) {
-    let elem = gen_response(label, message)
-    elem.classList.add("bd_failure")
-    elem.classList.add("bd_error")
+function show_error(root_node, testname, thrown ) {
+    let elem = null
 
-    let errelem = document.createElement("li")
-    errelem.classList.add("bd_errordetails")
+    if (thrown instanceof Error) {
+        elem = gen_response("ERROR!", testname, NO_SHOW, NO_SHOW, NO_SHOW)
+        elem.classList.add("bd_failure")
+        elem.classList.add("bd_error")
+        let assertlist = /** @type {Element} */ (elem.firstChild)
+        let error = thrown
+        let messageline_elem = document.createElement("li")
+        messageline_elem.classList.add("bd_errormessage")
+        messageline_elem.textContent = error.message
+        assertlist?.insertAdjacentElement("beforeend", messageline_elem)
 
-    let errmessageelem = document.createElement("p")
-    errmessageelem.classList.add("bd_errormessage")
+        let stacktrace_elem = document.createElement("li")
+        stacktrace_elem.classList.add("bd_stacktrace")
+        assertlist.insertAdjacentElement("beforeend", stacktrace_elem)
 
-    let splitsville = error.stack?.split("\n")
-    for (let line in splitsville) {
-        let lineelem = document.createElement("p")
-        lineelem.classList.add("bd_errstackline")
-        lineelem.textContent = line
-        errmessageelem.insertAdjacentElement("beforeend", lineelem)
+
+        let stacktrace_details = document.createElement("details")
+        let stacktrace_summ = document.createElement("summary")
+        stacktrace_summ.textContent = "Stack Trace"
+
+        let tracelist_elem = document.createElement("ul")
+        tracelist_elem.classList.add("bd_tracelist")
+        stacktrace_details.insertAdjacentElement("beforeend", tracelist_elem)
+
+
+        let lines = error.stack?.split('\n').map(line => line.trim()) || [];
+
+        for (let line of lines) {
+            let lineelem = document.createElement("li")
+            lineelem.textContent = line
+            tracelist_elem.insertAdjacentElement("beforeend", lineelem)
+        }
+
+        stacktrace_details.insertAdjacentElement("beforeend", stacktrace_summ)
+        stacktrace_elem.insertAdjacentElement("beforeend", stacktrace_details)
+
+    } else {
+        elem = gen_response("ERROR!", testname, NO_SHOW, NO_SHOW, thrown)
+        elem.classList.add("bd_failure")
+        elem.classList.add("bd_error")
     }
 
-    errelem.insertAdjacentElement("beforeend", errmessageelem)
 
-    root_node?.insertAdjacentElement("beforeend", elem)
+
+
+
+    if (elem) {
+        root_node?.insertAdjacentElement("beforeend", elem)
+    } else {
+        let thingy = document.createElement("li")
+        thingy.textContent = "ERROR! Unknown Throwable"
+        root_node?.insertAdjacentElement("beforeend", thingy)
+    }
 }
 
 class Asserts {
@@ -132,6 +173,7 @@ class Asserts {
         li.insertAdjacentElement("beforeend", this.testlist)
         this.testroot.insertAdjacentElement("beforeend", li)
         this.has_asserted = false
+        this.has_failure = false
     }
 
     /**
@@ -144,6 +186,7 @@ class Asserts {
         if (a === b) {
             show_success(this.testlist, this.testname, "Equality", a, b)
         } else {
+            this.has_failure = true
             show_failure(this.testlist, this.testname, "Equality", a, b)
         }
     }
@@ -155,8 +198,9 @@ class Asserts {
     is_truthy(a) {
         this.has_asserted = true
         if (a) {
-            show_success(this.testlist, this.testname, "Truthiness", undefined, a)
+            show_success(this.testlist, this.testname, "Truthiness", NO_SHOW, a)
         } else {
+            this.has_failure = true
             show_failure(this.testlist, this.testname, "Truthiness", "Something truthy", a)
         }
     }
@@ -168,11 +212,13 @@ class Asserts {
     is_falsy(a) {
         this.has_asserted = true
         if (!a) {
-            show_success(this.testroot, this.testname, "Falsiness", undefined, a)
+            show_success(this.testlist, this.testname, "Falsiness", NO_SHOW, a)
         } else {
-            show_failure(this.testroot, this.testname, "Falsiness", undefined, a)
+            this.has_failure = true
+            show_failure(this.testlist, this.testname, "Falsiness", NO_SHOW, a)
         }
     }
+
 }
 
 export class TestGroup {
@@ -188,13 +234,54 @@ export class TestGroup {
         this.testlist = document.createElement("ul")
         grouproot.classList.add("bd_group")
         this.grouproot = grouproot
-        let title = document.createElement("h2")
-        title.textContent = groupname
-        this.grouproot.insertAdjacentElement("beforeend", title)
+        this.title_elem = document.createElement("h2")
+        this.title_elem.textContent = groupname
+        this.grouproot.insertAdjacentElement("beforeend", this.title_elem)
+
+        this.test_counts = {success: 0, fail: 0}
+        this.test_count_elem = document.createElement("span")
+        this.test_count_elem.classList.add("bd_test_count")
+        this.test_success_count_elem = document.createElement("span")
+        this.test_success_count_elem.classList.add("bd_test_success_count")
+        this.test_fail_count_elem = document.createElement("span")
+        this.test_fail_count_elem.classList.add("bd_test_fail_count")
+        let testcounts_elem = document.createElement("div")
+        testcounts_elem.classList.add("bd_assertcounts")
+        testcounts_elem.insertAdjacentElement("beforeend", this.test_count_elem)
+        testcounts_elem.insertAdjacentText("beforeend", " ")
+        testcounts_elem.insertAdjacentElement("beforeend", this.test_success_count_elem)
+        testcounts_elem.insertAdjacentText("beforeend", " ")
+        testcounts_elem.insertAdjacentElement("beforeend", this.test_fail_count_elem)
+        this.grouproot.insertAdjacentElement("beforeend", testcounts_elem)
         console.log(grouproot)
         console.log(this.testroot)
         this.grouproot.insertAdjacentElement("beforeend", this.testlist)
         this.testroot?.insertAdjacentElement("beforeend", grouproot)
+    }
+
+    /**
+     * 
+     * @param {boolean} passes 
+     */
+    __inc_test_count(passes) {
+        if (passes) {
+            this.test_counts.success += 1
+        } else {
+            this.test_counts.fail += 1
+        }
+        this.__render_test_counts()
+    }
+
+    __render_test_counts() {
+        let counters = this.test_counts
+        let total_elem = this.test_count_elem
+        let success_elem = this.test_success_count_elem
+        let fail_elem = this.test_fail_count_elem
+
+        total_elem.textContent = `Tests: ${counters.success + counters.fail}`
+        success_elem.textContent = `Passing: ${counters.success}`
+        fail_elem.textContent = `Failing: ${counters.fail}`
+
     }
 
     /**
@@ -205,11 +292,53 @@ export class TestGroup {
     async test(testname, fn) {
         let asserts = new Asserts(testname, this.testlist)
         try {
-            fn(asserts)
+            await fn(asserts)
+            if (asserts.has_asserted) {
+                this.__inc_test_count(!asserts.has_failure)
+            }
         } catch(e) {
             if (e instanceof Error) {
-                show_error(asserts.testroot, testname, e)
+                show_error(asserts.testlist, testname, e)
+            } else {
+                show_error(asserts.testlist, testname, e || "Unknown Thrown")
             }
+            this.__inc_test_count(false)
+        } 
+
+    }
+
+
+    /**
+     * 
+     * @param {string} testname 
+     * @param {string} errortype 
+     * @param {(arg0: Asserts) => any} fn 
+     */
+    async test_errors_out(testname, errortype, fn) {
+        let asserts = new Asserts(testname, this.testlist)
+        try {
+            await fn(asserts)
+            show_failure(asserts.testlist, testname, "Throws Error", errortype, "null")
+            this.__inc_test_count(false)
+        } catch(e) {
+            if (e instanceof Error) {
+                if (errortype == e.name || errortype == "any" ) {
+                    show_success(asserts.testlist, testname, "Errors Out", errortype, e.name)
+                    if (asserts.has_asserted) {
+                        this.__inc_test_count(!asserts.has_failure)
+                    } else {
+                        this.__inc_test_count(true)
+                    }
+                } else {
+                    show_failure(asserts.testlist, testname, "Error Kind", errortype, e.name)
+                    show_error(asserts.testlist, testname, e)
+                    this.__inc_test_count(false)
+                }
+            } else {
+                show_error(asserts.testlist, testname, e?.toString() || "Unknown Thrown")
+                this.__inc_test_count(false)
+            }
+
         } 
 
     }
@@ -217,20 +346,4 @@ export class TestGroup {
 
 }
 
-/**
- * 
- * @param {string} testname 
- * @param {() => any} fn 
- * @param {Asserts} [asserts]
- */
-export async function test(testname, fn, asserts) {
-    asserts = asserts || new Asserts(testname, current_test_root || document.body)
-    try {
-        fn()
-    } catch(e) {
-        if (e instanceof Error) {
-            show_error(asserts.testroot, testname, e)
-        }
-    } 
-}
 

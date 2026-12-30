@@ -1,6 +1,11 @@
 * {
     padding: 0;
     margin: 0;
+    --grouptitle-color: white;
+    --success-color: green;
+    --error-color: yellow;
+    --failure-color: red;
+    --empty-color: grey;
 }
 
 #braindead_testroot {
@@ -10,7 +15,8 @@
 .bd_group {
     background-color: black;
     color: white;
-    font-family: monospace;;
+    font-family: monospace;
+    ;
     /*
     border: 2px grey solid;
     */
@@ -19,97 +25,145 @@
     padding: 10px;
     margin: 10px;
     font-size: 12pt;
+
     h2 {
-        font-size: 1.5;
+        /* font-size: 1.5; */
+        font-size: inherit;
     }
 
-    /*
     h2::before {
-        content: "group: ";
-        font-size: 8pt;
+        content: "# ";
     }
-        */
     h3 {
         margin-top: 0.25em;
         font-size: inherit;
         font-weight: normal;
-        color: green;
+        color: var(--success-color);
     }
+
     h3::before {
         content: "PASS! ";
     }
 
     .bd_test {
-        margin-left: 1em;
+        margin-left: 4ch;
         list-style: none;
+
         ul {
             display: none;
         }
     }
-    
 
-    .bd_test:has(.bd_failure) {
+    .bd_test:has(.bd_failure):not(:has(.bd_error)) {
         h3 {
-            color: red;
+            color: var(--failure-color);
         }
         h3::before {
             content: "FAILURE! ";
         }
+    }
+
+    .bd_test:has(> ul:empty) {
+        h3 {
+            color: var(--empty-color);
+        }
+        h3::before {
+            content: "EMPTY! ";
+        }
+    }
+    .bd_test:has(.bd_failure):has(.bd_error) {
+        h3 {
+            color: var(--error-color);
+        }
+        h3::before {
+            content: "ERROR! ";
+        }
+    }
+
+    .bd_test:has(.bd_failure) {
+
+
         ul {
             display: flex;
             flex-direction: column;
+
             ul {
                 flex-direction: row;
-                margin-left: 1em;
+                margin-left: 4ch;
+            }
+        }
+
+        .bd_assertresult.bd_success {
+            display: none;
+        }
+        .bd_assertresult {
+            list-style-type: none;
+
+            ul {
+                display: flex;
+                gap: 1ch;
+
+                li {
+                    list-style-type: none;
+                }
+
+                .bd_testname {
+                    display: none;
+                }
+
+                .bd_asserttype::before {
+                    content: "assert: ";
+                    font-size: 8pt;
+                }
+
+                .bd_resultexpected::before {
+                    content: "expecting: ";
+                    font-size: 8pt;
+                }
+
+                .bd_resultgotten::before {
+                    content: "got: ";
+                    font-size: 8pt;
+                }
+
+            }
+
+        }
+
+        .bd_error {
+            ul {
+                flex-wrap: wrap;
+                flex-direction: row;
+                .bd_stacktrace {
+                    flex-basis: 100%;
+                    details {
+                        margin-left: 2em;
+                        margin-top: -0.6em;
+                    }
+                }
+
             }
         }
     }
 
-    .bd_assertresult {
-        list-style-type: none;
-
-        ul {
-            display: flex;
-            gap: 0.5em;
-
-            li {
-                list-style-type: none;
-            }
-
-            .bd_testname {
-                display: none;
-            }
-            .bd_asserttype::before {
-                content: "assert: ";
-                font-size: 8pt;
-            }
-
-            .bd_resultexpected::before {
-                content: "expecting: ";
-                font-size: 8pt;
-            }
-
-            .bd_resultgotten::before {
-                content: "got: ";
-                font-size: 8pt;
-            }
-
-        }
-
-    }
 
     .bd_success {
-        color: green;
+        color: var(--success-color);
     }
-    .bd_success ul::before {
-        content: "PASS! "
-    }
+
     .bd_failure {
-        color: red;
+        color: var(--failure-color);
     }
-    .bd_failure ul::before {
-        content: "FAILURE! ";
+
+    .bd_failure.bd_error {
+        color: var(--error-color);
     }
 
 
+}
+
+.bd_group .bd_test .bd_error {
+    details .bd_tracelist {
+        flex-direction: column;
+    }
 }
