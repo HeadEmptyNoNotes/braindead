@@ -11,18 +11,19 @@
 
 #braindead_testroot {
     background-color: black;
+    color: white;
+    font-family: monospace;
+    padding: 1em;
+    width: calc(100vw - 45px);
 }
 
 .bd_group {
     background-color: black;
-    color: white;
-    font-family: monospace;
     ;
     /*
     border: 2px grey solid;
     */
     border-radius: 20px;
-    width: calc(100vw - 45px);
     padding: 10px;
     margin: 10px;
     font-size: 12pt;
@@ -92,14 +93,6 @@
             content: "ERROR! ";
         }
 
-    }
-    .bd_test:has(.bd_failure):has(.bd_error) {
-        h3 {
-            color: var(--error-color);
-        }
-        h3::before {
-            content: "ERROR! ";
-        }
     }
 
     .bd_test:has(.bd_failure) {
