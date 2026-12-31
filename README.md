@@ -5,6 +5,9 @@ A stupid little single-file test framework for JS that reports results as DOM.
 
 ## How To Use
 
+Put braindead.js somewhere in your project. In a tests
+js script next to it, put
+
 ```javascript
 import TestGroup from "braindead.js"
 
@@ -15,8 +18,8 @@ g.test("This is a test", (asserts) => {
 })
 ```
 
-If your HTML has an element with the ID "braindead_testroot", then
-when ran using the stylesheet in tests/style.css, it looks like this:
+When ran in an HTML page with a "#braindead_testroot" element and the
+the stylesheet in tests/style.css, it looks like this:
 
 ![A screenshot of the test result, showing the test "This is a test" as passing](docs/how-to-use.png)
 
@@ -31,24 +34,25 @@ a failure.
 
 ### Additionally...
 
-There are two test methods, .test() (which marks the test
-as a failure if anything is thrown) and .test_errors_out() (which
+There are two test methods, `.test()` (which marks the test
+as a failure if anything is thrown) and `.test_errors_out(`) (which
 expects the provided error type to be thrown, and fails if it is
 not thrown or if a different thing is thrown).
 
-Both .test() and .test_errors_out() are async, and await the provided
+Both `.test()` and `.test_errors_out()` are async, and await the provided
 test functions. If a test is async and takes a while, it will be 
 shown and counted as in-flight until it resolves.
 
-If a .test() test makes no assertions, it is considered "empty" and is not
+If a `.test()` test makes no assertions, it is considered "empty" and is not
 counted as part of the test totals.
 
-For ease of scripting, the current test counts (started, passed, failed, empty) are at globalThis.global_test_counts
+For ease of scripting, the current test counts (started, passed,
+failed, empty) are at `globalThis.global_test_counts`
 
 The DOM generated is not styled, and is heavily annotated with classes. 
-The [testing stylesheet](tests/style.css) is example of how the tests
-could be styled, but in the end each project can have whatever styles it
-wishes. 
+The [testing stylesheet](tests/style.css) is example of styling
+that fits this project's needs, and a project can style its test
+page any way it likes.
 
 ### Configuration
 
@@ -58,7 +62,7 @@ test results can be changed by calling change_main_title_text()
 
 ### Assertions
 
-BrainDead currently has six asserts.
+BrainDead currently has six assertions.
 
 - `are_equal(a, b)` compares a and b via a deep equality check
 - `are_js_equal(a, b)` compares a and b using ===
@@ -70,27 +74,31 @@ BrainDead currently has six asserts.
 Assertions are *not* fatal, allowing every assertion in a test
 to be triggered even when some are failing.
 
-Asserts accept a string as an optional last parameter, which is added
-to the assert display as a comment.
+Assertions accept a string as an optional last parameter,
+which is added to the assert display as a comment.
 
 Assertions return a boolean noting if the assertion passed or failed.
 
-More may be added at a later time. Please feel free to request more/
-submit a pull request (provided that you observe the next section).
+More assertions may be added at a later time. Please feel free
+to request more/submit a pull request (provided that you observe
+the next section).
 
 ## Human Authorship
 
-With the exception of vendored dependencies (below `/* BEGIN VENDORED */` in 
-braindead.js),
+With the possible exception of vendored dependencies (below
+`/* BEGIN VENDORED */` in braindead.js),
 all of the code and documentation in this repository is human-authored.
-As this library is intended to be used to prove correctness in other projects,
-it is very important that every line be written with intention and reviewed
-carefully, and the only way that this is possible is if every line is written
+As this library is intended to be used to prove correctness in
+other projects,
+it is very important that every line be written with intention
+and reviewed
+carefully, and the only way that this is possible is if
+every line is written
 by hand. 
 
 ## Tests
 
-The tests/ dir is an example of the library in use, and 
+The [tests/](tests/) dir is an example of the library in use, and 
 demonstrates how the testing framework performs in
 many (hopefully most) situations. 
 
